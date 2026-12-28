@@ -120,3 +120,16 @@ For example, a project named Rift.wad with two levels saves work in Rift.portals
 4. Check the destination and the quest objective separately. A teleport alone does not prove that the player earned the required key.
 
 Older versions wrote a single oasis_Rift.json beside Rift.wad. Keep a backup. If it belongs only to MAP01, copy it into Rift.portals as oasis_MAP01.json before adding new portals. For mixed archives, re-place each portal on its correct level. Check the links again after reordering things or changing their indices. Export matches markers by their editor index and uses current positions.
+
+## Native editor integration
+
+The player keeps one identity and adventure across engines. STARNET owns quest definitions. Native editors own their geometry and coordinates. OGEditor links the two through OGAdventure and IOGEditorHost. The Hub handles transitions and OGEngineClient carries shared progress. A map marker cannot grant a reward by itself.
+
+Try the example with an original Quake source file named rift.map and a new output directory.
+
+    pwsh -File Tools/Export-QuakeDraft.ps1 Tools/rift.example.json OQUAKE ./rift.map ./draft
+    pwsh -File Tests/NativeAdventureSmoke.ps1
+
+Edit Tools/rift.example.json in a copy. Match Game and Level exactly to the selected game and source filename stem. Set X, Y and Z in each game's local units. Portal.Destination references an Arrival ID in the same document. Regenerate from the original when coordinates change. Keep the JSON alongside source control. Reimport of edits to generated entities is pending.
+
+The example produces rift.map and oasis_rift.json. The Quake I–III adapter appends native pickups and info_null editor markers. The sidecar supplies horizontal portal triggers. Compile the map separately and install the sidecar with the matching runtime. Verify arrival and inventory in both games. Doom shells become native Quake shells with the original catalog ID retained in source. This is an equivalent pickup, not a port of weapon logic. Unsupported items and objective scripts fail explicitly. Objective records carry Quest and Objective GUIDs plus TriggerType and TriggerValue for hosts supporting those events. Never run arbitrary script text from an imported adventure.

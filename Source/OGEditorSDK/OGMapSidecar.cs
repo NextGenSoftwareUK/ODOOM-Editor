@@ -84,7 +84,7 @@ namespace OGEditorSDK
 
         // ── Serialisation (hand-rolled — no System.Text.Json / Newtonsoft dep) ────
 
-        private static string Serialise(OGSidecarData d)
+        public static string Serialise(OGSidecarData d)
         {
             var sb = new StringBuilder();
             sb.AppendLine("{");
