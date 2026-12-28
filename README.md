@@ -92,7 +92,15 @@ You can also build the flatpak on Windows using WSL2.
 More detailed info can be found in the **editor documentation** (Refmanual.chm)
 
 
+## Creating quests in STARNET and OGEditor
+
+Open the [STARNET Quest Builder](https://store.starnet.oasisomniverse.one/quest-builder) in a browser or choose **Open STARNET Quest Builder (WebView2)** in OGEditor. Both entry points use the web app. Sign in to save a draft. Use the same STARNET account and environment to reopen it. STARNET also has a separate OAPP Builder.
+
+Use Quest Builder to define the story, objective order, rewards and cross-game events. Use the native **Quest Weaver** panel for map triggers. For example, the quest defines what opening a door means, and the map supplies the door tag. The current Weaver reads missions for its objective list. Verify objective IDs against the saved quest before binding. End-to-end binding is still under review.
+
 ## Exporting Rift portals for ODOOM and OQUAKE
+
+Keep portal centres more than 80 horizontal map units apart, even across floors. Export checks the destination and trigger spacing before replacing the installed file. The game reads files up to 1 MiB.
 
 Save your level before placing a portal. Open STAR → Open Portal Panel and choose a destination. Use a map ID such as e1m2 or MAP01. Zero destination coordinates use the normal spawn point. OURWORLD opens the signed-in avatar's Rift story on the Windows map. It cannot move a GPS location or grant a key.
 
