@@ -459,10 +459,22 @@ namespace CodeImp.DoomBuilder.UDBScript
             string apiUrl      = _apiUrl;
             string avatarId    = _avatarId;
 
+            int minimum = triggerType == "ScriptNumber" ? 0 : 1;
+            if (triggerValue < minimum || triggerValue > 65535)
+            {
+                SetStatus("Enter a trigger value from " + minimum + " to 65535.", true);
+                return;
+            }
             string mapName = General.Map?.Options?.LevelName;
             if (string.IsNullOrWhiteSpace(mapName))
             {
                 SetStatus("Open a level before linking an objective.", true);
+                return;
+            }
+            if (mapName.Length > 32 || !System.Text.RegularExpressions.Regex.IsMatch(
+                mapName, @"\A[a-zA-Z0-9_]+(/[a-zA-Z0-9_]+)*\z"))
+            {
+                SetStatus("Use a level name of up to 32 letters, digits, underscores or path separators.", true);
                 return;
             }
             string body = new JavaScriptSerializer().Serialize(new
