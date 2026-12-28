@@ -122,6 +122,15 @@ namespace OGEditorSDK
             var req = (HttpWebRequest)WebRequest.Create(_baseUrl + path);
             req.Method  = method;
             req.Timeout = 15000;
+            if (string.Equals(_baseUrl, "https://dev.api.starnet.oasisomniverse.one", StringComparison.OrdinalIgnoreCase))
+            {
+                var token = Environment.GetEnvironmentVariable("OGEDITOR_STAR_TOKEN");
+                if (!string.IsNullOrWhiteSpace(token))
+                {
+                    req.AllowAutoRedirect = false;
+                    req.Headers[HttpRequestHeader.Authorization] = "Bearer " + token.Trim();
+                }
+            }
             req.Headers.Add("X-Avatar-Id", _avatarId);
             req.Accept = "application/json";
             return req;

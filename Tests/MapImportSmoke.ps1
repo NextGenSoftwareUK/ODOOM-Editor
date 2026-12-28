@@ -40,6 +40,16 @@ try {
         }
         Write-Output "$format passed"
     }
+    $textWriter = [OGEditorSDK.MapFormat.Adapters.UDMFAdapter]::new()
+    $textWriter.Write($map, $source)
+    $result = $converter.Convert($source, 'udmf', $output, 'doom')
+    if (!$result.Success) { throw 'UDMF conversion failed' }
+    $map = $reader.Read($output)
+    if ($map.WorldGeometry.Count -ne 1 -or $map.WorldGeometry[0].Linedefs.Count -ne 4 -or
+        $map.PointEntities.Count -ne 1 -or $map.PointEntities[0].Classname -ne 'doom_thing_0001') {
+        throw 'UDMF lost the sector or player start'
+    }
+    Write-Output 'UDMF passed'
 } finally {
     [IO.File]::Delete($source)
     [IO.File]::Delete($output)

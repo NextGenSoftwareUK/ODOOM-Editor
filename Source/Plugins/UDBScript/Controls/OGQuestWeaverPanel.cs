@@ -459,10 +459,16 @@ namespace CodeImp.DoomBuilder.UDBScript
             string apiUrl      = _apiUrl;
             string avatarId    = _avatarId;
 
-            string body = "{\"objectiveId\":\"" + EscapeJson(objectiveId) + "\","
-                        + "\"triggerType\":\"" + EscapeJson(triggerType) + "\","
-                        + "\"triggerValue\":" + triggerValue + ","
-                        + "\"gameId\":\"" + EscapeJson(gameId) + "\"}";
+            string mapName = General.Map?.Options?.LevelName;
+            if (string.IsNullOrWhiteSpace(mapName))
+            {
+                SetStatus("Open a level before linking an objective.", true);
+                return;
+            }
+            string body = new JavaScriptSerializer().Serialize(new
+            {
+                objectiveId, gameId, mapName, triggerType, triggerValue
+            });
 
             SetStatus("Binding...", false);
             int version = selectionVersion;

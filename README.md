@@ -98,13 +98,13 @@ Choose **File → OGEditor: Import map as WAD**. Pick the source game in the fil
 
 The SDK has adapters for Quake I–III source maps, Doom 3, BUILD v7, Wolf3D and UDMF text. Compiled BSP files are unsupported. The older STAR commands still export object lists. The new importer approximates 3D geometry as 2D sectors. Review heights, overlapping rooms, materials, triggers and player starts, then rebuild nodes. Keep your source files.
 
-Run `pwsh -File Tests/MapImportSmoke.ps1` to check a simple brush and player start through the three Quake readers. This fixture covers the shared source syntax. Full levels and the other formats need separate playtests.
+Run `pwsh -File Tests/MapImportSmoke.ps1` to check a simple brush and player start through the three Quake readers and a UDMF text round trip. This fixture covers the shared source syntax. Full levels and the other formats need separate playtests.
 
 ## Creating quests in STARNET and OGEditor
 
 Open the [STARNET Quest Builder](https://store.starnet.oasisomniverse.one/quest-builder) in a browser or choose **Open STARNET Quest Builder (WebView2)** in OGEditor. Both entry points use the web app. Sign in to save a draft. Use the same STARNET account and environment to reopen it. STARNET also has a separate OAPP Builder.
 
-Use Quest Builder to define the story, objective order, rewards and cross-game events. Use the native **Quest Weaver** panel for map triggers. For example, the quest defines what opening a door means, and the map supplies the door tag. Configure Weaver with the STAR API serving the same STARNET environment. Select **Refresh quests** after saving, then select a quest to load its own objectives in order. The editor reads the public list and may not see private drafts. Writing a link requires a server providing POST /api/quests/{id}/bind-objective. That route is unverified on development.
+Use Quest Builder to define the story, objective order, rewards and cross-game events. Use the native **Quest Weaver** panel for map triggers. For example, the quest defines what opening a door means, and the map supplies the door tag. Configure Weaver with the STAR API serving the same STARNET environment. Select **Refresh quests** after saving, then select a quest to load its own objectives in order. The editor reads the public list and may not see private drafts. Writing a link requires a server providing POST /api/quests/{id}/bind-objective. The development server did not expose that route at last check. Weaver sends the current level name, so check the level matches the intended game before linking. Only the quest owner should write links. For development, supply a short-lived STAR bearer token through OGEDITOR_STAR_TOKEN in the editor process environment. The SDK sends it only to https://dev.api.starnet.oasisomniverse.one with automatic redirects disabled. Do not put tokens in maps, project files or source control.
 
 ## Exporting Rift portals for ODOOM and OQUAKE
 

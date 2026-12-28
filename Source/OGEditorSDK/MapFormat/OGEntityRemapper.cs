@@ -27,6 +27,12 @@ namespace OGEditorSDK.MapFormat
         private static void RemapEntity(OGEntity e, string src, string dst,
             List<OGConversionDiagnostic> diagnostics)
         {
+            if (src == "udmf" && dst == "doom" &&
+                e.Classname?.StartsWith("udmf_thing_", StringComparison.OrdinalIgnoreCase) == true)
+            {
+                e.Classname = "doom_thing_" + e.Classname.Substring("udmf_thing_".Length);
+                return;
+            }
             if (dst == "doom" && (src == "quake" || src == "quake2" || src == "quake3"))
             {
                 if (string.Equals(e.Classname, "info_player_start", StringComparison.OrdinalIgnoreCase))
