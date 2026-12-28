@@ -91,3 +91,16 @@ You can also build the flatpak on Windows using WSL2.
 
 More detailed info can be found in the **editor documentation** (Refmanual.chm)
 
+
+## Exporting Rift portals for ODOOM and OQUAKE
+
+Save your level before placing a portal. Open STAR → Open Portal Panel and choose a destination. Use a map ID such as e1m2 or MAP01. Zero destination coordinates use the normal spawn point. OURWORLD opens the signed-in avatar's Rift story on the Windows map. It cannot move a GPS location or grant a key.
+
+For example, a project named Rift.wad with two levels saves work in Rift.portals/oasis_MAP01.json and Rift.portals/oasis_MAP02.json. The files live beside the archive in its own project folder. Keep these files with the map when sharing the project.
+
+1. Select **Place portal at cursor** and click on the map. Save the level.
+2. Select **Export level portals** and choose the directory containing the source game's executable. The game reads oasis_MAP01.json for MAP01, regardless of the archive name. Export each level separately. One installed file applies to every archive that uses that same level ID.
+3. Launch through the HUB with matching OGEngineClient builds. Load the level again after exporting. Start outside the marker, walk at least 64 map units away, then enter its 40-unit radius. The current trigger checks horizontal distance only. Avoid placing markers on vertically stacked floors.
+4. Check the destination and the quest objective separately. A teleport alone does not prove that the player earned the required key.
+
+Older versions wrote a single oasis_Rift.json beside Rift.wad. Keep a backup. If it belongs only to MAP01, copy it into Rift.portals as oasis_MAP01.json before adding new portals. For mixed archives, re-place each portal on its correct level. Check the links again after reordering things or changing their indices. Export matches markers by their editor index and uses current positions.

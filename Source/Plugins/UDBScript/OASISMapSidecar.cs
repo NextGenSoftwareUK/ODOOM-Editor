@@ -57,14 +57,49 @@ namespace CodeImp.DoomBuilder.UDBScript
 			if (string.IsNullOrEmpty(mapPath)) return null;
 			string dir = Path.GetDirectoryName(mapPath) ?? "";
 			string baseName = Path.GetFileNameWithoutExtension(mapPath);
-			return Path.Combine(dir, "oasis_" + baseName + ".json");
+			string level = General.Map.Options?.LevelName;
+			if (!ValidLevel(level)) return null;
+			// Keep each archive separate even when several have a MAP01.
+			return Path.Combine(dir, baseName + ".portals", "oasis_" + level + ".json");
+		}
+
+		private static bool ValidLevel(string name)
+		{
+			return !string.IsNullOrEmpty(name) && Regex.IsMatch(name, @"\A[A-Za-z0-9_]{1,32}\z");
+		}
+
+		public static string ExportPortals(string directory)
+		{
+			string source = GetSidecarPath();
+			if (source == null || !File.Exists(source))
+				throw new InvalidOperationException("Save the level and place a portal before exporting.");
+			var data = Load(source);
+			// Ignore deleted markers and use their current positions after edits.
+			var markers = new Dictionary<int, PortalEntry>();
+			foreach (var portal in data.Portals) markers[portal.ThingId] = portal;
+			var export = new SidecarData();
+			foreach (var thing in General.Map.Map.Things)
+			{
+				if (thing.Type != OASISPortalPanel.PORTAL_THING_TYPE) continue;
+				if (!markers.TryGetValue(thing.Index, out var portal))
+					throw new InvalidOperationException("A portal has no destination. Place it again before exporting.");
+				portal.X = thing.Position.x;
+				portal.Y = thing.Position.y;
+				export.Portals.Add(portal);
+			}
+			if (export.Portals.Count == 0) throw new InvalidOperationException("This level has no portals.");
+			string target = Path.Combine(directory, Path.GetFileName(source));
+			if (string.Equals(Path.GetFullPath(target), Path.GetFullPath(source), StringComparison.OrdinalIgnoreCase))
+				throw new InvalidOperationException("Choose the game folder, not the project folder.");
+			Save(target, export);
+			return target;
 		}
 
 		/// <summary>Appends a portal entry to the sidecar (creates file if it does not exist).</summary>
 		public static void AppendPortal(PortalEntry portal)
 		{
 			string path = GetSidecarPath();
-			if (path == null) return;
+			if (path == null) throw new InvalidOperationException("Save this level with a valid map ID first.");
 
 			SidecarData data = File.Exists(path) ? Load(path) : new SidecarData();
 			data.Portals.Add(portal);
@@ -75,7 +110,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 		public static void AppendCrossGameEntity(CrossGameEntityEntry entry)
 		{
 			string path = GetSidecarPath();
-			if (path == null) return;
+			if (path == null) throw new InvalidOperationException("Save this level with a valid map ID first.");
 
 			SidecarData data = File.Exists(path) ? Load(path) : new SidecarData();
 			data.CrossGameEntities.Add(entry);
@@ -92,20 +127,23 @@ namespace CodeImp.DoomBuilder.UDBScript
 
 		private static SidecarData Load(string path)
 		{
-			try
-			{
-				string json = File.ReadAllText(path, Encoding.UTF8);
-				return ParseSidecar(json);
-			}
-			catch
-			{
-				return new SidecarData();
-			}
+			string json = File.ReadAllText(path, Encoding.UTF8);
+			if (ExtractArray(json, "portals") == null || !json.TrimEnd().EndsWith("}"))
+				throw new InvalidDataException("Cannot read the portal file. Check it before saving.");
+			return ParseSidecar(json);
 		}
 
 		private static void Save(string path, SidecarData data)
 		{
-			File.WriteAllText(path, Serialise(data), Encoding.UTF8);
+			Directory.CreateDirectory(Path.GetDirectoryName(path));
+			var temp = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+			try
+			{
+				File.WriteAllText(temp, Serialise(data), Encoding.UTF8);
+				if (File.Exists(path)) File.Replace(temp, path, null);
+				else File.Move(temp, path);
+			}
+			finally { if (File.Exists(temp)) File.Delete(temp); }
 		}
 
 		private static string Serialise(SidecarData data)
