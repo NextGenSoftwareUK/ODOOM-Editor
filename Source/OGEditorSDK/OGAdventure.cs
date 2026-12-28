@@ -56,8 +56,9 @@ namespace OGEditorSDK
             foreach (var m in Markers)
             {
                 if (m == null || m.Id == Guid.Empty || ids.ContainsKey(m.Id) ||
-                    !Safe(m.Game) || m.Game.Contains("/") || !Safe(m.Level) ||
-                    new[]{m.X,m.Y,m.Z}.Any(v => double.IsNaN(v) || double.IsInfinity(v)))
+                    !Safe(m.Game) || m.Game.Contains("/") || m.Game.Length > 48 ||
+                    !Safe(m.Level) || m.Level.Length > 32 || m.Level.Contains("-") ||
+                    new[]{m.X,m.Y,m.Z}.Any(v => double.IsNaN(v) || Math.Abs(v) > float.MaxValue))
                     throw new InvalidDataException("Check marker ID, game, level and position.");
                 ids.Add(m.Id, m);
             }
@@ -100,6 +101,8 @@ namespace OGEditorSDK
             foreach (var m in Markers.Where(p => p.Game == game && p.Level == level && p.Kind == "Portal"))
             {
                 var dest = ids[m.Destination];
+                if (data.Portals.Any(p => Math.Pow(p.X - m.X, 2) + Math.Pow(p.Y - m.Y, 2) <= 80 * 80))
+                    throw new InvalidDataException("Separate portal centres by more than 80 horizontal units.");
                 data.Portals.Add(new PortalEntry { ThingId = data.Portals.Count + 1, X = m.X, Y = m.Y,
                     DestinationGame = dest.Game, DestinationMap = dest.Level,
                     DestinationX = dest.X, DestinationY = dest.Y, DestinationZ = dest.Z });

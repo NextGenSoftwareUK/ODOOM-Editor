@@ -37,6 +37,11 @@ try {
     if (!$draft.StartsWith($text) -or !$draft.Contains('item_shells') -or !$draft.Contains('2008') -or !$draft.Contains('info_null') -or
         [IO.File]::ReadAllText($src) -cne $text) {throw 'Invalid source draft'}
     try { $a.ApplyTo($adapter); throw 'Overwrote existing file' } catch [IO.IOException] {}
+    $b.Markers[0].Level='bad-level'
+    try { $b.ResolvePortals('OQUAKE','e1m1'); throw 'Invalid level accepted' } catch [IO.InvalidDataException] {}
+    $b.Markers[0].Level='MAP02'
+    $b.Markers += [OGEditorSDK.OGPlacement]@{Id=[guid]::NewGuid();Kind='Portal';Game='OQUAKE';Level='e1m1';X=1;Y=-32;Z=512;Destination=$b.Markers[0].Id}
+    try { $b.ResolvePortals('OQUAKE','e1m1'); throw 'Stacked portals accepted' } catch [IO.InvalidDataException] {}
     $a.Markers[1].Destination=[guid]::NewGuid()
     try { $a.ApplyTo($adapter); throw 'Dangling link accepted' } catch [IO.InvalidDataException] {}
     'PASS native draft, portal relocation, objective identity, unsupported item, overwrite and dangling link'

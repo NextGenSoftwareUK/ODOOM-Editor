@@ -15,10 +15,10 @@ $Game = $Game.ToUpperInvariant()
 $stream = [IO.File]::OpenRead((Resolve-Path -LiteralPath $Adventure).Path)
 try { $plan = [OGEditorSDK.OGAdventure]::Read($stream) } finally { $stream.Dispose() }
 if (!($plan.Markers | Where-Object { $_.Game -ceq $Game -and $_.Level -ceq $level })) { throw "No placements for $Game $level" }
+$links = $plan.ResolvePortals($Game,$level)
 $folder = (New-Item -ItemType Directory -Path $DraftDirectory).FullName
 $draft = Join-Path $folder ([IO.Path]::GetFileName($inputMap))
 $plan.ApplyTo([OGEditorSDK.QuakeSourceHost]::new($Game,$level,$inputMap,$draft))
-$links = $plan.ResolvePortals($Game,$level)
 if ($links.Portals.Count) {
     $file = [IO.File]::Open([OGEditorSDK.OGMapSidecar]::GetSidecarPath($draft),[IO.FileMode]::CreateNew)
     try {
