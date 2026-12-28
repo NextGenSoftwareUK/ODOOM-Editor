@@ -1,0 +1,47 @@
+$ErrorActionPreference = 'Stop'
+$project = Join-Path $PSScriptRoot '../Source/OGEditorSDK'
+dotnet build $project -clp:ErrorsOnly
+if ($LASTEXITCODE) { throw 'Build failed' }
+Add-Type -Path (Join-Path $project 'bin/Debug/netstandard2.0/OGEditorSDK.dll')
+$root = [IO.Directory]::CreateDirectory((Join-Path ([IO.Path]::GetTempPath()) ([guid]::NewGuid().ToString('N')))).FullName
+$src = Join-Path $root 'test.map'
+$out = Join-Path $root 'draft.map'
+try {
+    $text = "{`n`"classname`" `"worldspawn`"`n// keep comments`n}`n"
+    [IO.File]::WriteAllText($src,$text)
+    $a = [OGEditorSDK.OGAdventure]::new()
+    $a.Version = 1
+    $a.Markers = foreach($kind in 'Arrival','Portal','Item','Objective') {
+        [OGEditorSDK.OGPlacement]@{Id=[guid]::NewGuid();Kind=$kind;Game='OQUAKE';Level='e1m1';X=1.25;Y=-32;Z=64}
+    }
+    $a.Markers[0].Game = 'ODOOM'
+    $a.Markers[0].Level = 'MAP02'
+    $a.Markers[1].Destination = $a.Markers[0].Id
+    $a.Markers[2].CatalogType = 2008
+    $q = $a.Markers[3]
+    $q.Game='ODOOM'; $q.Level='MAP02'; $q.Quest=[guid]::NewGuid(); $q.Objective=[guid]::NewGuid()
+    $q.TriggerType='SectorTag'; $q.TriggerValue=5
+    $ms = [IO.MemoryStream]::new()
+    $a.Write($ms)
+    $ms.Position=0
+    $b = [OGEditorSDK.OGAdventure]::Read($ms)
+    $b.Markers[0].Z=128
+    $p=$b.ResolvePortals('OQUAKE','e1m1').Portals[0]
+    if ($p.DestinationZ -ne 128 -or $p.DestinationMap -ne 'MAP02' -or $b.Markers[3].Objective -ne $q.Objective) {throw 'Lost linkage'}
+    $adapter=[OGEditorSDK.QuakeSourceHost]::new('OQUAKE','e1m1',$src,$out)
+    $b.Markers[2].CatalogType=7026
+    try { $b.ApplyTo($adapter); throw 'Unsupported ammo accepted' } catch [NotSupportedException] {}
+    if (Test-Path $out) {throw 'Partial draft'}
+    $a.ApplyTo($adapter)
+    $draft=[IO.File]::ReadAllText($out)
+    if (!$draft.StartsWith($text) -or !$draft.Contains('item_shells') -or !$draft.Contains('2008') -or !$draft.Contains('info_null') -or
+        [IO.File]::ReadAllText($src) -cne $text) {throw 'Invalid source draft'}
+    try { $a.ApplyTo($adapter); throw 'Overwrote existing file' } catch [IO.IOException] {}
+    $a.Markers[1].Destination=[guid]::NewGuid()
+    try { $a.ApplyTo($adapter); throw 'Dangling link accepted' } catch [IO.InvalidDataException] {}
+    'PASS native draft, portal relocation, objective identity, unsupported item, overwrite and dangling link'
+} finally {
+    [IO.File]::Delete($src)
+    [IO.File]::Delete($out)
+    [IO.Directory]::Delete($root)
+}
