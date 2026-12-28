@@ -92,6 +92,14 @@ You can also build the flatpak on Windows using WSL2.
 More detailed info can be found in the **editor documentation** (Refmanual.chm)
 
 
+## Importing a map for editing
+
+Choose **File → OGEditor: Import map as WAD**. Pick the source game in the file type list because several formats share the .map extension. Save the draft separately, then open the WAD and choose the level shown in the conversion report. The importer reads the output back and checks for sectors before replacing an existing draft.
+
+The SDK has adapters for Quake I–III source maps, Doom 3, BUILD v7, Wolf3D and UDMF text. Compiled BSP files are unsupported. The older STAR commands still export object lists. The new importer approximates 3D geometry as 2D sectors. Review heights, overlapping rooms, materials, triggers and player starts, then rebuild nodes. Keep your source files.
+
+Run `pwsh -File Tests/MapImportSmoke.ps1` to check a simple brush and player start through the three Quake readers. This fixture covers the shared source syntax. Full levels and the other formats need separate playtests.
+
 ## Creating quests in STARNET and OGEditor
 
 Open the [STARNET Quest Builder](https://store.starnet.oasisomniverse.one/quest-builder) in a browser or choose **Open STARNET Quest Builder (WebView2)** in OGEditor. Both entry points use the web app. Sign in to save a draft. Use the same STARNET account and environment to reopen it. STARNET also has a separate OAPP Builder.

@@ -142,6 +142,7 @@
     <Compile Include="Controls\OGSTARNETQuestBuilderPanel.cs">
       <SubType>UserControl</SubType>
     </Compile>
+    <Compile Include="OGMapImport.cs" />
     <Compile Include="Exceptions.cs" />
     <Compile Include="Windows\MessageForm.cs">
       <SubType>Form</SubType>

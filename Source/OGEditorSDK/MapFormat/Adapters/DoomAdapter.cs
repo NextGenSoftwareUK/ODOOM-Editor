@@ -314,7 +314,8 @@ namespace OGEditorSDK.MapFormat.Adapters
                 }
             }
 
-            string mapName = !string.IsNullOrEmpty(map.MapName) ? map.MapName : "MAP01";
+            string mapName = map.MapName?.ToUpperInvariant();
+            if (!IsMapMarker(mapName)) mapName = "MAP01";
 
             using var fs = File.Create(outputPath);
             using var bw = new BinaryWriter(fs);
@@ -388,6 +389,9 @@ namespace OGEditorSDK.MapFormat.Adapters
 
         public IEnumerable<OGConversionDiagnostic> ValidateForWrite(OGMapIR map)
         {
+            if (!IsMapMarker(map.MapName?.ToUpperInvariant()))
+                yield return new OGConversionDiagnostic(DiagnosticSeverity.Warning,
+                    "Using MAP01 as the WAD level ID. The source name is not a Doom level ID.");
             bool hasBrush = false;
             foreach (var p in map.WorldGeometry)
                 if (p is OGBrush) { hasBrush = true; break; }

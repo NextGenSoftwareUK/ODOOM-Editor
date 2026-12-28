@@ -119,6 +119,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 		private ScriptRunnerForm scriptrunnerform;
 		// OASIS STAR API
 		private ToolStripMenuItem menuStar;
+		private ToolStripMenuItem importWorldMap;
 		private ToolStripMenuItem menuStarUnderTools;
 		private ToolStripMenuItem menuStarUnderView;
 		private ToolStripButton buttonStar;
@@ -293,6 +294,9 @@ namespace CodeImp.DoomBuilder.UDBScript
 				buttonStar.Click += (s, e) => General.Interface.InvokeTaggedAction(s, e);
 
 				General.Interface.AddMenu(menuStar, CodeImp.DoomBuilder.Windows.MenuSection.Top);
+				importWorldMap = new ToolStripMenuItem("OGEditor: Import map as WAD...");
+				importWorldMap.Click += (s, e) => OGMapImport.Show(General.Interface);
+				General.Interface.AddMenu(importWorldMap, CodeImp.DoomBuilder.Windows.MenuSection.FileNewOpenClose);
 				General.Interface.AddMenu(menuStarUnderTools, CodeImp.DoomBuilder.Windows.MenuSection.ToolsTesting);
 				General.Interface.AddMenu(menuStarUnderView, CodeImp.DoomBuilder.Windows.MenuSection.ViewScriptEdit);
 				General.Interface.AddButton(buttonStar, CodeImp.DoomBuilder.Windows.ToolbarSection.Testing);
@@ -400,6 +404,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 			try
 			{
 				if (menuStar != null) General.Interface.RemoveMenu(menuStar);
+				if (importWorldMap != null) General.Interface.RemoveMenu(importWorldMap);
 				if (menuStarUnderTools != null) General.Interface.RemoveMenu(menuStarUnderTools);
 				if (menuStarUnderView != null) General.Interface.RemoveMenu(menuStarUnderView);
 				if (buttonStar != null) General.Interface.RemoveButton(buttonStar);

@@ -27,6 +27,19 @@ namespace OGEditorSDK.MapFormat
         private static void RemapEntity(OGEntity e, string src, string dst,
             List<OGConversionDiagnostic> diagnostics)
         {
+            if (dst == "doom" && (src == "quake" || src == "quake2" || src == "quake3"))
+            {
+                if (string.Equals(e.Classname, "info_player_start", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Classname = "doom_thing_0001";
+                    return;
+                }
+                if (string.Equals(e.Classname, "info_player_deathmatch", StringComparison.OrdinalIgnoreCase))
+                {
+                    e.Classname = "doom_thing_0011";
+                    return;
+                }
+            }
             // If already tagged with an OASIS thing type, use that
             if (e.OASISThingType > 0)
             {
