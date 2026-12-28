@@ -32,6 +32,9 @@ try {
     $b.Markers[2].CatalogType=7026
     try { $b.ApplyTo($adapter); throw 'Unsupported ammo accepted' } catch [NotSupportedException] {}
     if (Test-Path $out) {throw 'Partial draft'}
+    $q.Game='OQUAKE'; $q.Level='e1m1'
+    try { $a.ApplyTo($adapter); throw 'Non-native sector accepted' } catch [NotSupportedException] {}
+    $q.TriggerType='ThingTag'
     $a.ApplyTo($adapter)
     $draft=[IO.File]::ReadAllText($out)
     if (!$draft.StartsWith($text) -or !$draft.Contains('item_shells') -or !$draft.Contains('2008') -or !$draft.Contains('info_null') -or

@@ -26,4 +26,10 @@ if ($links.Portals.Count) {
         $file.Write($bytes,0,$bytes.Length)
     } finally { $file.Dispose() }
 }
+$points = @($plan.Markers | Where-Object { $_.Game -ceq $Game -and $_.Level -ceq $level -and $_.Kind -ceq 'Objective' })
+if ($points.Count) {
+    $local = [OGEditorSDK.OGAdventure]@{Version=1;Markers=$points}
+    $file = [IO.File]::Open((Join-Path $folder "oasis_$level.objectives.json"),[IO.FileMode]::CreateNew)
+    try { $local.Write($file) } finally { $file.Dispose() }
+}
 Write-Output $draft

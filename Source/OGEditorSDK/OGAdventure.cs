@@ -125,7 +125,7 @@ namespace OGEditorSDK
                 throw new InvalidDataException("Expected .map source and output.");
             Game = game; Level = level; source = sourcePath; output = outputPath;
         }
-        public bool Supports(string kind) => kind == "Item" || kind == "Arrival" || kind == "Portal";
+        public bool Supports(string kind) => kind == "Item" || kind == "Arrival" || kind == "Portal" || (Game == "OQUAKE" && kind == "Objective");
         // Substitute only known equivalents. Keep the original catalog ID on the marker.
         int NativeType(int type)
         {
@@ -149,6 +149,8 @@ namespace OGEditorSDK
             {
                 if (m.Game != Game || m.Level != Level || !Supports(m.Kind) || (m.Kind == "Item" && !CanPlace(m.CatalogType)))
                     throw new NotSupportedException();
+                if (m.Kind == "Objective" && m.TriggerType != "ThingTag")
+                    throw new NotSupportedException("OQUAKE objective markers require ThingTag.");
                 var name = m.Kind == "Item" ? OGAssetCatalog.ByThingType(NativeType(m.CatalogType)).NativeClassname : "info_null";
                 additions.AppendFormat(CultureInfo.InvariantCulture,
                     "\n{{\n\"classname\" \"{0}\"\n\"origin\" \"{1:R} {2:R} {3:R}\"\n\"og_id\" \"{4:D}\"\n\"og_kind\" \"{5}\"\n\"og_catalog\" \"{6}\"\n}}\n",
