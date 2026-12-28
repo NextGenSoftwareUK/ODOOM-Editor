@@ -24,11 +24,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 
         private const string DEFAULT_API_URL = "http://localhost:5000";
 
-        private static readonly string[] ALL_GAMES =
-        {
-            "ODOOM", "OQUAKE", "OQUAKE2", "OQUAKE2-RTX", "OQUAKE3",
-            "ODUKE3D", "ODUKE3D-RT", "OWOLF3D", "ODOOM3", "ODOOM3-BFG"
-        };
+
 
         // ── Controls ──────────────────────────────────────────────────────────────
 
@@ -90,7 +86,7 @@ namespace CodeImp.DoomBuilder.UDBScript
                 Location      = new Point(x, y),
                 Width         = w,
             };
-            foreach (string g in ALL_GAMES) comboGame.Items.Add(g);
+            foreach (string g in OASISPortalPanel.AllGames) comboGame.Items.Add(g);
             comboGame.SelectedIndex        = 0;
             comboGame.SelectedIndexChanged += ComboGame_SelectedIndexChanged;
             y += 30;

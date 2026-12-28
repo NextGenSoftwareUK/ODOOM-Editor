@@ -120,12 +120,12 @@ namespace CodeImp.DoomBuilder.UDBScript
 				var p = data.Portals[i];
 				sb.Append("    {");
 				sb.Append(" \"thingId\": " + p.ThingId + ",");
-				sb.Append(" \"x\": " + p.X + ", \"y\": " + p.Y + ",");
+				sb.Append(" \"x\": " + p.X.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ", \"y\": " + p.Y.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ",");
 				sb.Append(" \"destinationGame\": \"" + Escape(p.DestinationGame) + "\",");
 				sb.Append(" \"destinationMap\": \"" + Escape(p.DestinationMap) + "\",");
-				sb.Append(" \"destinationX\": " + p.DestinationX + ",");
-				sb.Append(" \"destinationY\": " + p.DestinationY + ",");
-				sb.Append(" \"destinationZ\": " + p.DestinationZ);
+				sb.Append(" \"destinationX\": " + p.DestinationX.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ",");
+				sb.Append(" \"destinationY\": " + p.DestinationY.ToString("R", System.Globalization.CultureInfo.InvariantCulture) + ",");
+				sb.Append(" \"destinationZ\": " + p.DestinationZ.ToString("R", System.Globalization.CultureInfo.InvariantCulture));
 				sb.Append(" }");
 				if (i < data.Portals.Count - 1) sb.Append(",");
 				sb.AppendLine();
@@ -227,7 +227,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 
 		private static double ParseDouble(string obj, string key)
 		{
-			var m = Regex.Match(obj, "\"" + Regex.Escape(key) + @"""\s*:\s*(-?[\d.]+)");
+			var m = Regex.Match(obj, "\"" + Regex.Escape(key) + @"""\s*:\s*(-?[\d.]+(?:[Ee][+-]?\d+)?)");
 			return m.Success && double.TryParse(m.Groups[1].Value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out double v) ? v : 0.0;
 		}
 
