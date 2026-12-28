@@ -1,5 +1,8 @@
 using System;
 using System.Drawing;
+using System.Collections.Generic;
+using System.Linq;
+using System.Web.Script.Serialization;
 using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading.Tasks;
@@ -103,6 +106,10 @@ namespace CodeImp.DoomBuilder.UDBScript
             comboQuest.Items.Add("(select game first)");
             comboQuest.SelectedIndex        = 0;
             comboQuest.SelectedIndexChanged += ComboQuest_SelectedIndexChanged;
+            y += 30;
+            var refresh = new Button { Text = "Refresh quests", Location = new Point(x, y), Width = w, Height = 26 };
+            refresh.Click += (sender, args) => LoadQuests(comboGame.SelectedItem?.ToString() ?? "ODOOM");
+            Controls.Add(refresh);
             y += 30;
 
             // Objective
@@ -253,8 +260,8 @@ namespace CodeImp.DoomBuilder.UDBScript
 
         private void SaveConfig()
         {
-            _apiUrl   = txtApiUrl.Text.Trim();
-            _avatarId = txtAvatarId.Text.Trim();
+            string nextUrl = txtApiUrl.Text.Trim();
+            string nextAvatar = txtAvatarId.Text.Trim();
 
             try
             {
@@ -262,10 +269,12 @@ namespace CodeImp.DoomBuilder.UDBScript
                 if (!string.IsNullOrEmpty(dir) && !Directory.Exists(dir))
                     Directory.CreateDirectory(dir);
 
-                string json = "{ \"star_api_url\": \"" + EscapeJson(_apiUrl)
-                            + "\", \"avatar_id\": \"" + EscapeJson(_avatarId) + "\" }";
+                string json = "{ \"star_api_url\": \"" + EscapeJson(nextUrl)
+                            + "\", \"avatar_id\": \"" + EscapeJson(nextAvatar) + "\" }";
                 File.WriteAllText(CONFIG_PATH, json, System.Text.Encoding.UTF8);
-                SetStatus("Config saved.", false);
+                _apiUrl = nextUrl;
+                _avatarId = nextAvatar;
+                LoadQuests(comboGame.SelectedItem?.ToString() ?? "ODOOM");
             }
             catch (Exception ex)
             {
@@ -281,8 +290,10 @@ namespace CodeImp.DoomBuilder.UDBScript
 
         // ── Quest loading ─────────────────────────────────────────────────────────
 
+        private int selectionVersion;
         private void LoadQuests(string gameId)
         {
+            int version = ++selectionVersion;
             SetStatus("Loading quests...", false);
             comboQuest.Items.Clear();
             comboQuest.Items.Add("Loading...");
@@ -314,7 +325,7 @@ namespace CodeImp.DoomBuilder.UDBScript
             }).ContinueWith(t =>
             {
                 if (IsHandleCreated)
-                    BeginInvoke(new Action(() => OnQuestsLoaded(resultJson, resultError)));
+                    BeginInvoke(new Action(() => { if (version == selectionVersion) OnQuestsLoaded(resultJson, resultError); }));
             });
         }
 
@@ -332,7 +343,8 @@ namespace CodeImp.DoomBuilder.UDBScript
             }
 
             if (!string.IsNullOrEmpty(json))
-                _quests = ParseItems(json);
+                try { _quests = ParseItems(json, null); }
+                catch (Exception) { SetStatus("Could not read the STARNET quest list.", true); return; }
 
             if (_quests.Count == 0)
             {
@@ -344,7 +356,6 @@ namespace CodeImp.DoomBuilder.UDBScript
             {
                 foreach (var q in _quests) comboQuest.Items.Add(q.Title);
                 comboQuest.SelectedIndex = 0;
-                SetStatus("Ready", false);
             }
         }
 
@@ -352,6 +363,7 @@ namespace CodeImp.DoomBuilder.UDBScript
 
         private void LoadObjectives(string questId)
         {
+            int version = ++selectionVersion;
             SetStatus("Loading objectives...", false);
             comboObjective.Items.Clear();
             comboObjective.Items.Add("Loading...");
@@ -368,7 +380,8 @@ namespace CodeImp.DoomBuilder.UDBScript
                 try
                 {
                     using (var client = new OGStarApiClient(apiUrl, avatarId))
-                        resultJson = client.GetMissions(questId);
+                        // Previously client.GetMissions(questId). Missions contain quests, not objective IDs.
+                        resultJson = client.GetQuest(questId);
                 }
                 catch (Exception ex)
                 {
@@ -379,11 +392,11 @@ namespace CodeImp.DoomBuilder.UDBScript
             }).ContinueWith(t =>
             {
                 if (IsHandleCreated)
-                    BeginInvoke(new Action(() => OnObjectivesLoaded(resultJson, resultError)));
+                    BeginInvoke(new Action(() => { if (version == selectionVersion) OnObjectivesLoaded(questId, resultJson, resultError); }));
             });
         }
 
-        private void OnObjectivesLoaded(string json, string errorMsg)
+        private void OnObjectivesLoaded(string questId, string json, string errorMsg)
         {
             comboObjective.Items.Clear();
             _objectives.Clear();
@@ -397,7 +410,8 @@ namespace CodeImp.DoomBuilder.UDBScript
             }
 
             if (!string.IsNullOrEmpty(json))
-                _objectives = ParseItems(json);
+                try { _objectives = ParseItems(json, questId); }
+                catch (Exception) { SetStatus("Could not verify this quest’s objectives. Reload the quest.", true); return; }
 
             if (_objectives.Count == 0)
             {
@@ -451,6 +465,7 @@ namespace CodeImp.DoomBuilder.UDBScript
                         + "\"gameId\":\"" + EscapeJson(gameId) + "\"}";
 
             SetStatus("Binding...", false);
+            int version = selectionVersion;
             btnBind.Enabled = false;
 
             string resultJson  = null;
@@ -475,15 +490,15 @@ namespace CodeImp.DoomBuilder.UDBScript
                     BeginInvoke(new Action(() =>
                     {
                         btnBind.Enabled = true;
+                        if (version != selectionVersion) return;
                         if (resultError != null)
                         {
                             SetStatus(resultError, true);
                         }
                         else
                         {
-                            string preview = resultJson ?? string.Empty;
-                            if (preview.Length > 60) preview = preview.Substring(0, 60) + "...";
-                            SetStatus("Bound. " + preview, false);
+                            bool confirmed = BindingConfirmed(resultJson);
+                            SetStatus(confirmed ? "Objective linked." : "STAR did not confirm the link. Check the quest before retrying.", !confirmed);
                         }
                     }));
             });
@@ -513,24 +528,51 @@ namespace CodeImp.DoomBuilder.UDBScript
                 || msg.IndexOf("connect", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
-        /// <summary>
-        /// Parses a JSON array of objects that each carry an "id" and "title" field.
-        /// Uses Regex only — no JSON library required.
-        /// </summary>
-        private static System.Collections.Generic.List<QuestItem> ParseItems(string json)
+        private static bool BindingConfirmed(string json)
         {
-            var result     = new System.Collections.Generic.List<QuestItem>();
-            var idRegex    = new Regex(@"""id""\s*:\s*""([^""]+)""");
-            var titleRegex = new Regex(@"""title""\s*:\s*""([^""]+)""");
-
-            MatchCollection ids    = idRegex.Matches(json);
-            MatchCollection titles = titleRegex.Matches(json);
-
-            for (int i = 0; i < ids.Count; i++)
+            if (string.IsNullOrWhiteSpace(json)) return false;
+            try
             {
-                string id    = ids[i].Groups[1].Value;
-                string title = (i < titles.Count) ? titles[i].Groups[1].Value : id;
-                result.Add(new QuestItem(id, title));
+                object reply = new JavaScriptSerializer().DeserializeObject(json);
+                object result = Field(reply, "result");
+                return false.Equals(Field(reply, "isError")) && (true.Equals(result) || result is Dictionary<string, object>);
+            }
+            catch (ArgumentException) { return false; }
+            catch (InvalidOperationException) { return false; }
+        }
+
+        private static object Field(object row, string name)
+        {
+            var fields = row as Dictionary<string, object>;
+            return fields?.FirstOrDefault(pair => string.Equals(pair.Key, name, StringComparison.OrdinalIgnoreCase)).Value;
+        }
+
+        // Only the direct children of the requested collection are selectable.
+        // Events, prerequisites and rewards can all have independent IDs and titles.
+        private static List<QuestItem> ParseItems(string json, string questId)
+        {
+            var root = new JavaScriptSerializer { MaxJsonLength = 16 * 1024 * 1024 }.DeserializeObject(json);
+            if (true.Equals(Field(root, "isError"))) throw new InvalidDataException();
+            object rows = Field(root, "result") ?? root;
+            if (questId != null)
+            {
+                if (!Guid.TryParse(Field(rows, "id") as string, out var actual) || actual != Guid.Parse(questId))
+                    throw new InvalidDataException();
+                rows = Field(rows, "objectives") ?? new object[0];
+            }
+            var items = rows as object[] ?? Field(rows, "$values") as object[];
+            if (items == null) throw new InvalidDataException();
+            var result = new List<QuestItem>();
+            var seen = new HashSet<Guid>();
+            IEnumerable<object> ordered = items;
+            if (questId != null) ordered = items.OrderBy(row => Convert.ToInt32(Field(row, "order") ?? 0));
+            foreach (var item in ordered)
+            {
+                if (!Guid.TryParse(Field(item, "id") as string, out var id) || id == Guid.Empty ||
+                    !seen.Add(id)) throw new InvalidDataException();
+                string title = Field(item, "title") as string;
+                if (string.IsNullOrWhiteSpace(title)) title = Field(item, "name") as string;
+                result.Add(new QuestItem(id.ToString("D"), string.IsNullOrWhiteSpace(title) ? id.ToString("D") : title));
             }
             return result;
         }

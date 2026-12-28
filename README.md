@@ -96,7 +96,7 @@ More detailed info can be found in the **editor documentation** (Refmanual.chm)
 
 Open the [STARNET Quest Builder](https://store.starnet.oasisomniverse.one/quest-builder) in a browser or choose **Open STARNET Quest Builder (WebView2)** in OGEditor. Both entry points use the web app. Sign in to save a draft. Use the same STARNET account and environment to reopen it. STARNET also has a separate OAPP Builder.
 
-Use Quest Builder to define the story, objective order, rewards and cross-game events. Use the native **Quest Weaver** panel for map triggers. For example, the quest defines what opening a door means, and the map supplies the door tag. The current Weaver reads missions for its objective list. Verify objective IDs against the saved quest before binding. End-to-end binding is still under review.
+Use Quest Builder to define the story, objective order, rewards and cross-game events. Use the native **Quest Weaver** panel for map triggers. For example, the quest defines what opening a door means, and the map supplies the door tag. Configure Weaver with the STAR API serving the same STARNET environment. Select **Refresh quests** after saving, then select a quest to load its own objectives in order. The editor reads the public list and may not see private drafts. Writing a link requires a server providing POST /api/quests/{id}/bind-objective. That route is unverified on development.
 
 ## Exporting Rift portals for ODOOM and OQUAKE
 

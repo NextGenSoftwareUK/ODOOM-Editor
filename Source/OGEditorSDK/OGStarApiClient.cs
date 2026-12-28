@@ -51,6 +51,8 @@ namespace OGEditorSDK
             return Get(url);
         }
 
+        public string GetQuest(string questId) => Get("/api/quests/" + Guid.Parse(questId).ToString("D"));
+
         /// <summary>Create a new quest. <paramref name="questJson"/> is the request body JSON.</summary>
         public string CreateQuest(string questJson) => Post("/api/quests/create", questJson);
 
