@@ -23,6 +23,15 @@ try {
     $q.TriggerType='SectorTag'; $q.TriggerValue=5
     $ms = [IO.MemoryStream]::new()
     $a.Write($ms)
+    $zero=[Text.Encoding]::UTF8.GetString($ms.ToArray()).Replace('"SectorTag"','"ScriptNumber"').Replace('"TriggerValue":5','"TriggerValue":0')
+    $missing=$zero.Replace(',"TriggerValue":0','')
+    if ($missing -eq $zero) {throw 'Missing field fixture not prepared'}
+    $scriptPlan=[OGEditorSDK.OGAdventure]::Read([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($zero)))
+    if ($scriptPlan.Markers[3].TriggerValue -ne 0) {throw 'Lost explicit script zero'}
+    try {
+        [OGEditorSDK.OGAdventure]::Read([IO.MemoryStream]::new([Text.Encoding]::UTF8.GetBytes($missing)))
+        throw 'Missing script number accepted'
+    } catch [IO.InvalidDataException] {}
     $ms.Position=0
     $b = [OGEditorSDK.OGAdventure]::Read($ms)
     $b.Markers[0].Z=128

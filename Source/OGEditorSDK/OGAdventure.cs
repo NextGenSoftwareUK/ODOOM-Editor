@@ -25,7 +25,7 @@ namespace OGEditorSDK
         public string Kind, Game, Level;
         public double X, Y, Z;
         public Guid Destination, Quest, Objective;
-        public int CatalogType, TriggerValue;
+        public int CatalogType, TriggerValue = -1; // Zero is a real script number.
         public string TriggerType;
     }
 
