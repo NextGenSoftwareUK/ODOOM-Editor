@@ -34,6 +34,11 @@ try {
     } catch [IO.InvalidDataException] {}
     $ms.Position=0
     $b = [OGEditorSDK.OGAdventure]::Read($ms)
+    $duplicate=[OGEditorSDK.OGPlacement]@{Id=[guid]::NewGuid();Kind='Objective';Game='ODOOM';Level='MAP02';Quest=$q.Quest;Objective=$q.Objective;TriggerType='SectorTag';TriggerValue=6}
+    $duplicatePlan=[OGEditorSDK.OGAdventure]@{Version=1;Markers=@($q,$duplicate)}
+    try { $duplicatePlan.Write([IO.Stream]::Null); throw 'Ambiguous objective accepted' } catch [IO.InvalidDataException] {}
+    $duplicate.Objective=[guid]::NewGuid()
+    $duplicatePlan.Write([IO.Stream]::Null)
     $b.Markers[0].Z=128
     $p=$b.ResolvePortals('OQUAKE','e1m1').Portals[0]
     if ($p.DestinationZ -ne 128 -or $p.DestinationMap -ne 'MAP02' -or $b.Markers[3].Objective -ne $q.Objective) {throw 'Lost linkage'}

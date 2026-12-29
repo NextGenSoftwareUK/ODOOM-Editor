@@ -53,6 +53,7 @@ namespace OGEditorSDK
         {
             if (Version != 1 || Markers == null) throw new InvalidDataException("Expected version 1 and Markers.");
             var ids = new Dictionary<Guid, OGPlacement>();
+            var bindings = new HashSet<(Guid, Guid)>();
             foreach (var m in Markers)
             {
                 if (m == null || m.Id == Guid.Empty || ids.ContainsKey(m.Id) ||
@@ -74,6 +75,8 @@ namespace OGEditorSDK
                         if (OGAssetCatalog.ByThingType(m.CatalogType) != null && m.CatalogType != OGameId.PORTAL_THING_TYPE) continue;
                         break;
                     case "Objective":
+                        if (!bindings.Add((m.Quest, m.Objective)))
+                            throw new InvalidDataException("Each quest objective can have only one active map binding.");
                         if (m.Quest != Guid.Empty && m.Objective != Guid.Empty &&
                             new[]{"SectorTag","ThingTag","LineDefTag","ScriptNumber"}.Contains(m.TriggerType) &&
                             m.TriggerValue >= (m.TriggerType == "ScriptNumber" ? 0 : 1) && m.TriggerValue <= 65535) continue;
